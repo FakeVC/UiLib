@@ -1161,12 +1161,15 @@ function finity.new(isdark, gprojectName, thinProject)
 
 							cheat.selected.Text = #names > 0 and table.concat(names, ", ") or emptyText
 
+							-- плавное появление и пропадание квадратика
 							for option, row in pairs(rows) do
-								row.mark.BackgroundTransparency = selected[option] and 0 or 0.85
+								local transparency = 1 -- список закрыт
 
-								if not cheat.dropped then
-									row.mark.BackgroundTransparency = 1
+								if cheat.dropped then
+									transparency = selected[option] and 0 or 0.85
 								end
+
+								finity.gs["TweenService"]:Create(row.mark, TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {BackgroundTransparency = transparency}):Play()
 							end
 						end
 
@@ -1309,7 +1312,6 @@ function finity.new(isdark, gprojectName, thinProject)
 							end
 
 							updateDisplay()
-							if cheat.dropped then showList(0.1) end
 
 							if not WithoutFunction then fireCallback() end
 						end

@@ -142,8 +142,8 @@ function finity.new(isdark, gprojectName, thinProject)
 	local self2 = finityObject
 	local self = finity
 
-	if not finity.gs["RunService"]:IsStudio() and self.gs["CoreGui"]:FindFirstChild("FinityUI") then
-		warn("finity:", "instance already exists in coregui!")
+	if self.gs["Players"].LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("FinityUI") then
+		warn("finity:", "instance already exists in PlayerGui!")
 
 		return
 	end
@@ -2047,11 +2047,7 @@ function finity.new(isdark, gprojectName, thinProject)
 
 	self2.categories.ClipsDescendants = true
 
-	if not finity.gs["RunService"]:IsStudio() then
-		self2.userinterface.Parent = self.gs["CoreGui"]
-	else
-		self2.userinterface.Parent = self.gs["Players"].LocalPlayer:WaitForChild("PlayerGui")
-	end
+	self2.userinterface.Parent = self.gs["Players"].LocalPlayer:WaitForChild("PlayerGui")
 
 	self2.container.Parent = self2.userinterface
 	self2.categories.Parent = self2.container

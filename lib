@@ -1,555 +1,1828 @@
---[=[
-    UILibrary.lua
-    Executor-oriented Roblox Luau UI library.
+--[[
+	 ______ _____ _   _ _____ _________     __
+	|  ____|_   _| \ | |_   _|__   __\ \   / /
+	| |__    | | |  \| | | |    | |   \ \_/ / 
+	|  __|   | | | . ` | | |    | |    \   /  
+	| |     _| |_| |\  |_| |_   | |     | |   
+	|_|    |_____|_| \_|_____|  |_|     |_|   
+	
+	Source:
+		https://d3to-finity.000webhostapp.com/files/source-0.1.2.txt
+	Version:
+	 0.1.5
+	Date: 
+		April 21th, 2020
+	Author: 
+		detourious @ v3rmillion.netf
+	Fork for Retard WRLD by:
+		Darkness 🌙#0999
+					
+--]]
 
-    Example:
-        local Library = loadstring(game:HttpGet("URL"))()
-        local Window = Library:CreateWindow({ Title = "My UI" })
-        local Tab = Window:AddTab("Main")
-        local Section = Tab:AddSection("Settings")
 
-        Section:AddToggle("Enabled", true, function(value)
-            print(value)
-        end)
-]=]
+local finity = {}
+finity.gs = {}
 
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
+finity.theme = { -- light
+	main_container = Color3.fromRGB(249, 249, 255),
+	separator_color = Color3.fromRGB(223, 219, 228),
 
-local LocalPlayer = Players.LocalPlayer
+	text_color = Color3.fromRGB(96, 96, 96),
 
-local Library = {
-	Theme = {
-		Background = Color3.fromRGB(20, 20, 24),
-		Surface = Color3.fromRGB(27, 27, 33),
-		Surface2 = Color3.fromRGB(34, 34, 42),
-		Accent = Color3.fromRGB(115, 95, 235),
-		Text = Color3.fromRGB(240, 240, 245),
-		SubText = Color3.fromRGB(160, 160, 172),
-		Border = Color3.fromRGB(55, 55, 65),
-		Danger = Color3.fromRGB(235, 80, 90),
-	},
-	Flags = {},
-	Connections = {},
+	category_button_background = Color3.fromRGB(223, 219, 228),
+	category_button_border = Color3.fromRGB(200, 196, 204),
+
+	checkbox_checked = Color3.fromRGB(114, 214, 112),
+	checkbox_outer = Color3.fromRGB(198, 189, 202),
+	checkbox_inner = Color3.fromRGB(249, 239, 255),
+
+	slider_color = Color3.fromRGB(114, 214, 112),
+	slider_color_sliding = Color3.fromRGB(114, 214, 112),
+	slider_background = Color3.fromRGB(198, 188, 202),
+	slider_text = Color3.fromRGB(112, 112, 112),
+
+	textbox_background = Color3.fromRGB(198, 189, 202),
+	textbox_background_hover = Color3.fromRGB(215, 206, 227),
+	textbox_text = Color3.fromRGB(112, 112, 112),
+	textbox_text_hover = Color3.fromRGB(50, 50, 50),
+	textbox_placeholder = Color3.fromRGB(178, 178, 178),
+
+	dropdown_background = Color3.fromRGB(198, 189, 202),
+	dropdown_text = Color3.fromRGB(112, 112, 112),
+	dropdown_text_hover = Color3.fromRGB(50, 50, 50),
+	dropdown_scrollbar_color = Color3.fromRGB(198, 189, 202),
+
+	button_background = Color3.fromRGB(198, 189, 202),
+	button_background_hover = Color3.fromRGB(215, 206, 227),
+	button_background_down = Color3.fromRGB(178, 169, 182),
+
+	scrollbar_color = Color3.fromRGB(198, 189, 202),
 }
 
-local function protectGui(gui)
-	pcall(function()
-		if syn and syn.protect_gui then syn.protect_gui(gui) end
-	end)
-	pcall(function()
-		if protect_gui then protect_gui(gui) end
-	end)
-end
+finity.dark_theme = { -- dark
+	main_container = Color3.fromRGB(32, 32, 33),
+	separator_color = Color3.fromRGB(63, 63, 65),
 
-local function getParent()
-	local parent
-	pcall(function()
-		if gethui then parent = gethui() end
-	end)
-	if not parent then
-		pcall(function() parent = CoreGui end)
-	end
-	return parent or (LocalPlayer and LocalPlayer:WaitForChild("PlayerGui"))
-end
+	text_color = Color3.fromRGB(206, 206, 206),
 
-local function create(className, properties, parent)
-	local object = Instance.new(className)
-	for key, value in pairs(properties or {}) do
-		object[key] = value
+	category_button_background = Color3.fromRGB(63, 62, 65),
+	category_button_border = Color3.fromRGB(72, 71, 74),
+
+	checkbox_checked = Color3.fromRGB(255, 255, 255), -- 132, 255, 130
+	checkbox_outer = Color3.fromRGB(84, 81, 86),
+	checkbox_inner = Color3.fromRGB(132, 132, 136),
+
+	slider_color = Color3.fromRGB(177, 177, 177),
+	slider_color_sliding = Color3.fromRGB(255, 255, 255), -- 132, 255, 130
+	slider_background = Color3.fromRGB(88, 84, 90),
+	slider_text = Color3.fromRGB(177, 177, 177),
+
+	textbox_background = Color3.fromRGB(103, 103, 106),
+	textbox_background_hover = Color3.fromRGB(137, 137, 141),
+	textbox_text = Color3.fromRGB(195, 195, 195),
+	textbox_text_hover = Color3.fromRGB(232, 232, 232),
+	textbox_placeholder = Color3.fromRGB(135, 135, 138),
+
+	dropdown_background = Color3.fromRGB(88, 88, 91),
+	dropdown_text = Color3.fromRGB(195, 195, 195),
+	dropdown_text_hover = Color3.fromRGB(232, 232, 232),
+	dropdown_scrollbar_color = Color3.fromRGB(118, 118, 121),
+
+	button_background = Color3.fromRGB(103, 103, 106),
+	button_background_hover = Color3.fromRGB(137, 137, 141),
+	button_background_down = Color3.fromRGB(70, 70, 81),
+
+	scrollbar_color = Color3.fromRGB(118, 118, 121),
+}
+
+setmetatable(finity.gs, {
+	__index = function(_, service)
+		return game:GetService(service)
+	end,
+	__newindex = function(t, i)
+		t[i] = nil
+		return
 	end
-	if parent then object.Parent = parent end
+})
+
+
+local mouse = finity.gs["Players"].LocalPlayer:GetMouse()
+
+function finity:Create(class, properties)
+	local object = Instance.new(class)
+
+	for prop, val in next, properties do
+		if prop ~= "Parent" then
+			local success = pcall(function()
+				object[prop] = val
+			end)
+			if not success then
+				warn("finity: ignored invalid property " .. tostring(prop) .. " for " .. class)
+			end
+		end
+	end
+
 	return object
 end
 
-local function corner(object, radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius or 6) }, object)
-end
-
-local function stroke(object, color, thickness)
-	return create("UIStroke", {
-		Color = color,
-		Thickness = thickness or 1,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, object)
-end
-
-local function padding(object, amount)
-	return create("UIPadding", {
-		PaddingTop = UDim.new(0, amount),
-		PaddingBottom = UDim.new(0, amount),
-		PaddingLeft = UDim.new(0, amount),
-		PaddingRight = UDim.new(0, amount),
-	}, object)
-end
-
-local function tween(object, properties, duration)
-	local animation = TweenService:Create(object, TweenInfo.new(duration or 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), properties)
-	animation:Play()
-	return animation
-end
-
-local function connect(signal, callback)
-	local connection = signal:Connect(callback)
-	table.insert(Library.Connections, connection)
-	return connection
-end
-
-local function makeLabel(parent, text, size, color, font)
-	return create("TextLabel", {
-		BackgroundTransparency = 1,
-		Size = size or UDim2.new(1, 0, 0, 20),
-		Text = text or "",
-		TextColor3 = color or Library.Theme.Text,
-		TextSize = 13,
-		Font = font or Enum.Font.Gotham,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Center,
-	}, parent)
-end
-
-local function makeRow(parent, height)
-	return create("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, height or 34),
-	}, parent)
-end
-
-local function fire(callback, value)
-	if typeof(callback) ~= "function" then return end
-	task.spawn(function()
-		local ok, err = pcall(callback, value)
-		if not ok then warn("UILibrary callback error:", err) end
-	end)
-end
-
-function Library:SetTheme(theme)
-	for key, value in pairs(theme or {}) do
-		if self.Theme[key] ~= nil then self.Theme[key] = value end
-	end
-	if self._refreshTheme then self._refreshTheme() end
-end
-
-function Library:Notify(options)
-	options = typeof(options) == "string" and { Title = "Notification", Content = options } or (options or {})
-	local holder = self._notificationHolder
-	if not holder then return end
-	local item = create("Frame", {
-		BackgroundColor3 = self.Theme.Surface,
-		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-	}, holder)
-	corner(item, 7)
-	stroke(item, self.Theme.Border)
-	local inner = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, item)
-	padding(inner, 10)
-	local title = makeLabel(inner, options.Title or "Notification", UDim2.new(1, 0, 0, 18), self.Theme.Text, Enum.Font.GothamBold)
-	local content = makeLabel(inner, options.Content or "", UDim2.new(1, 0, 0, 0), self.Theme.SubText)
-	content.AutomaticSize = Enum.AutomaticSize.Y
-	content.TextWrapped = true
-	create("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, inner)
-	task.delay(options.Duration or 4, function()
-		if item and item.Parent then
-			tween(item, { BackgroundTransparency = 1 }, 0.2)
-			task.wait(0.2)
-			item:Destroy()
-		end
-	end)
-end
-
-function Library:CreateWindow(options)
-	options = options or {}
-	if self._screenGui then self._screenGui:Destroy() end
-
-	local gui = create("ScreenGui", {
-		Name = options.Name or "UILibrary",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		IgnoreGuiInset = true,
-	}, getParent())
-	protectGui(gui)
-	self._screenGui = gui
-
-	local root = create("Frame", {
-		Name = "Window",
+function finity:addShadow(object, transparency)
+	local shadow = self:Create("ImageLabel", {
+		Name = "Shadow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = options.Position or UDim2.fromScale(0.5, 0.5),
-		Size = options.Size or UDim2.fromOffset(650, 430),
-		BackgroundColor3 = self.Theme.Background,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-	}, gui)
-	corner(root, 9)
-	stroke(root, self.Theme.Border)
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0.5, 0, 0.5, 4),
+		Size = UDim2.new(1, 6, 1, 6),
+		Image = "rbxassetid://1316045217",
+		ImageTransparency = transparency or 0.5,
+		ImageColor3 = Color3.fromRGB(35, 35, 35),
+		ScaleType = Enum.ScaleType.Slice,
+		SliceCenter = Rect.new(10, 10, 118, 118)
+	})
 
-	local top = create("Frame", { Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = self.Theme.Surface, BorderSizePixel = 0 }, root)
-	local title = makeLabel(top, options.Title or "UILibrary", UDim2.new(1, -70, 1, 0), self.Theme.Text, Enum.Font.GothamBold)
-	title.Position = UDim2.fromOffset(18, 0)
-	title.TextSize = 15
-	local subtitle = makeLabel(top, options.Subtitle or "", UDim2.new(1, -70, 0, 16), self.Theme.SubText)
-	subtitle.Position = UDim2.fromOffset(18, 29)
-	subtitle.TextSize = 10
-
-	local close = create("TextButton", { BackgroundTransparency = 1, Position = UDim2.new(1, -42, 0, 10), Size = UDim2.fromOffset(28, 28), Text = "×", TextColor3 = self.Theme.SubText, TextSize = 22, Font = Enum.Font.Gotham }, top)
-	connect(close.MouseButton1Click, function() gui.Enabled = false end)
-
-	local tabs = create("ScrollingFrame", { BackgroundColor3 = self.Theme.Surface, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 52), Size = UDim2.new(0, 145, 1, -52), ScrollBarThickness = 2, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), }, root)
-	padding(tabs, 8)
-	create("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
-	local pages = create("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(145, 52), Size = UDim2.new(1, -145, 1, -52) }, root)
-	local notifications = create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -15, 0, 15), Size = UDim2.fromOffset(270, 0), AutomaticSize = Enum.AutomaticSize.Y }, gui)
-	create("UIListLayout", { Padding = UDim.new(0, 7), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, notifications)
-	self._notificationHolder = notifications
-
-	-- Dragging
-	local dragging, dragStart, startPosition
-	connect(top.InputBegan, function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging, dragStart, startPosition = true, input.Position, root.Position
-		end
-	end)
-	connect(UserInputService.InputChanged, function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local delta = input.Position - dragStart
-			root.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-		end
-	end)
-	connect(UserInputService.InputEnded, function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
-	end)
-
-	local Window = { Root = root, Tabs = {}, ActiveTab = nil }
-
-	function Window:AddTab(tabName, icon)
-		local button = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = self.Theme and self.Theme.Surface2 or Library.Theme.Surface2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), Text = (icon and icon .. "  " or "") .. tabName, TextColor3 = Library.Theme.SubText, TextSize = 12, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left }, tabs)
-		padding(button, 9)
-		corner(button, 6)
-		local page = create("ScrollingFrame", { Visible = false, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, pages)
-		padding(page, 14)
-		create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, page)
-		local tab = { Button = button, Page = page, Sections = {} }
-		table.insert(Window.Tabs, tab)
-
-		local function select()
-			for _, other in ipairs(Window.Tabs) do
-				other.Page.Visible = false
-				tween(other.Button, { BackgroundTransparency = 1, TextColor3 = Library.Theme.SubText }, 0.12)
-			end
-			page.Visible = true
-			tween(button, { BackgroundTransparency = 0, BackgroundColor3 = Library.Theme.Accent, TextColor3 = Library.Theme.Text }, 0.12)
-			Window.ActiveTab = tab
-		end
-		connect(button.MouseButton1Click, select)
-		if #Window.Tabs == 1 then select() end
-
-		function tab:AddSection(sectionName)
-			local container = create("Frame", { BackgroundColor3 = Library.Theme.Surface, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, page)
-			corner(container, 7)
-			stroke(container, Library.Theme.Border)
-			local content = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, container)
-			padding(content, 12)
-			local layout = create("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, content)
-			if sectionName then
-				local heading = makeLabel(content, sectionName, UDim2.new(1, 0, 0, 20), Library.Theme.Text, Enum.Font.GothamBold)
-				heading.TextSize = 13
-			end
-			local section = { Container = container, Content = content }
-
-			function section:AddLabel(text)
-				return makeLabel(content, text, UDim2.new(1, 0, 0, 20), Library.Theme.SubText)
-			end
-
-			function section:AddButton(text, callback)
-				local row = makeRow(content, 34)
-				local button = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = Library.Theme.Surface2, Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = Library.Theme.Text, TextSize = 12, Font = Enum.Font.GothamMedium }, row)
-				corner(button, 6)
-				connect(button.MouseButton1Click, function() fire(callback) end)
-				return { SetText = function(_, value) button.Text = value end }
-			end
-
-			function section:AddToggle(text, default, callback, flag)
-			local value = default == true
-				local row = makeRow(content, 34)
-				makeLabel(row, text, UDim2.new(1, -50, 1, 0), Library.Theme.Text)
-				local switch = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = value and Library.Theme.Accent or Library.Theme.Surface2, Position = UDim2.new(1, -42, 0.5, -10), Size = UDim2.fromOffset(42, 20), Text = "" }, row)
-				corner(switch, 10)
-				local knob = create("Frame", { BackgroundColor3 = Library.Theme.Text, Position = value and UDim2.new(1, -18, 0, 2) or UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(16, 16) }, switch)
-				corner(knob, 9)
-				local control = {}
-				function control:Set(newValue, silent)
-					value = newValue == true
-					tween(switch, { BackgroundColor3 = value and Library.Theme.Accent or Library.Theme.Surface2 })
-					tween(knob, { Position = value and UDim2.new(1, -18, 0, 2) or UDim2.fromOffset(2, 2) })
-					if flag then Library.Flags[flag] = value end
-					if not silent then fire(callback, value) end
-				end
-				connect(switch.MouseButton1Click, function() control:Set(not value) end)
-				control:Set(value, true)
-				return control
-			end
-
-			function section:AddSlider(text, min, max, default, callback, flag)
-				min, max, default = min or 0, max or 100, default or min
-				local value = math.clamp(default, min, max)
-				local row = makeRow(content, 48)
-				local label = makeLabel(row, text, UDim2.new(1, -60, 0, 20), Library.Theme.Text)
-				local valueLabel = makeLabel(row, tostring(value), UDim2.fromOffset(55, 20), Library.Theme.SubText)
-				valueLabel.Position = UDim2.new(1, -55, 0, 0)
-				valueLabel.TextXAlignment = Enum.TextXAlignment.Right
-				local bar = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = Library.Theme.Surface2, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 5), Text = "" }, row)
-				corner(bar, 3)
-				local fill = create("Frame", { BackgroundColor3 = Library.Theme.Accent, Size = UDim2.new((value - min) / (max - min), 0, 1, 0) }, bar)
-				corner(fill, 3)
-				local control = {}
-				function control:Set(newValue, silent)
-					value = math.clamp(tonumber(newValue) or min, min, max)
-					valueLabel.Text = tostring(math.floor(value * 100) / 100)
-					fill.Size = UDim2.new((value - min) / (max - min), 0, 1, 0)
-					if flag then Library.Flags[flag] = value end
-					if not silent then fire(callback, value) end
-				end
-				local function update(input)
-					local alpha = math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-					control:Set(min + (max - min) * alpha)
-				end
-				connect(bar.InputBegan, function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						update(input)
-						local move = connect(UserInputService.InputChanged, function(changed) if changed.UserInputType == Enum.UserInputType.MouseMovement or changed.UserInputType == Enum.UserInputType.Touch then update(changed) end end)
-						local ended; ended = UserInputService.InputEnded:Connect(function(changed) if changed.UserInputType == Enum.UserInputType.MouseButton1 or changed.UserInputType == Enum.UserInputType.Touch then move:Disconnect(); ended:Disconnect() end end)
-					end
-				end)
-				control:Set(value, true)
-				return control
-			end
-
-			function section:AddDropdown(text, values, default, callback, multi)
-				values, default = values or {}, default or (multi and {} or values[1])
-				local selected = multi and {} or default
-				if multi then for _, v in ipairs(default) do selected[v] = true end end
-				local row = makeRow(content, 35)
-				local button = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = Library.Theme.Surface2, Size = UDim2.fromScale(1, 1), TextColor3 = Library.Theme.Text, TextSize = 12, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left }, row)
-				padding(button, 10); corner(button, 6)
-				local opened = false
-				local list = create("Frame", { Visible = false, BackgroundColor3 = Library.Theme.Surface2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.new(0, 0, 1, 5), ZIndex = 5 }, button)
-				corner(list, 6); padding(list, 6); create("UIListLayout", { Padding = UDim.new(0, 3) }, list)
-				local function display()
-					if multi then
-						local result = {}; for _, v in ipairs(values) do if selected[v] then table.insert(result, tostring(v)) end end
-						button.Text = text .. ": " .. (#result > 0 and table.concat(result, ", ") or "None")
-					else button.Text = text .. ": " .. tostring(selected or "None") end
-				end
-				local control = {}
-				function control:Set(newValue, silent)
-					if multi then selected = {}; for _, v in ipairs(newValue or {}) do selected[v] = true end else selected = newValue end
-					display(); if not silent then fire(callback, multi and newValue or selected) end
-				end
-				for _, option in ipairs(values) do
-					local optionButton = create("TextButton", { AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), Text = tostring(option), TextColor3 = Library.Theme.Text, TextSize = 11, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, list)
-					padding(optionButton, 6)
-					connect(optionButton.MouseButton1Click, function()
-						if multi then selected[option] = not selected[option]; local result = {}; for _, v in ipairs(values) do if selected[v] then table.insert(result, v) end end; control:Set(result) else control:Set(option); opened = false; list.Visible = false; row.Size = UDim2.new(1, 0, 0, 35) end
-					end)
-				end
-				connect(button.MouseButton1Click, function() opened = not opened; list.Visible = opened; if opened then list.Size = UDim2.new(1, 0, 0, #values * 27 + 12); row.Size = UDim2.new(1, 0, 0, 35 + #values * 27 + 17) else row.Size = UDim2.new(1, 0, 0, 35) end end)
-				display()
-				return control
-			end
-
-			function section:AddMultiDropdown(text, values, default, callback)
-				return self:AddDropdown(text, values, default, callback, true)
-			end
-
-			function section:AddTextBox(text, placeholder, callback)
-				local row = makeRow(content, 34)
-				local box = create("TextBox", { BackgroundColor3 = Library.Theme.Surface2, Size = UDim2.fromScale(1, 1), PlaceholderText = placeholder or "Enter text...", PlaceholderColor3 = Library.Theme.SubText, Text = "", TextColor3 = Library.Theme.Text, TextSize = 12, Font = Enum.Font.Gotham, ClearTextOnFocus = false }, row)
-				padding(box, 10); corner(box, 6)
-				connect(box.FocusLost, function() fire(callback, box.Text) end)
-				return { Object = box, Get = function() return box.Text end, Set = function(_, value) box.Text = tostring(value) end }
-			end
-
-			function section:AddSearchBox(text, values, callback)
-				local control = self:AddTextBox(text, "Search...", function(query)
-					local result = {}; query = string.lower(query or "")
-					for _, value in ipairs(values or {}) do if string.find(string.lower(tostring(value)), query, 1, true) then table.insert(result, value) end end
-					fire(callback, result)
-				end)
-				return control
-			end
-
-			function section:AddParagraph(titleText, bodyText)
-				local row = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, content)
-				padding(row, 2)
-				local heading = makeLabel(row, titleText or "", UDim2.new(1, 0, 0, 19), Library.Theme.Text, Enum.Font.GothamBold)
-				local body = makeLabel(row, bodyText or "", UDim2.new(1, 0, 0, 0), Library.Theme.SubText)
-				body.AutomaticSize = Enum.AutomaticSize.Y
-				body.TextWrapped = true
-				create("UIListLayout", { Padding = UDim.new(0, 2) }, row)
-				return { Title = heading, Body = body, Set = function(_, value) body.Text = tostring(value) end }
-			end
-
-			function section:AddSeparator()
-				return create("Frame", { BackgroundColor3 = Library.Theme.Border, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1) }, content)
-			end
-
-			function section:AddKeybind(text, default, callback, flag)
-				local current = default
-				local waiting = false
-				local row = makeRow(content, 34)
-				makeLabel(row, text, UDim2.new(1, -115, 1, 0), Library.Theme.Text)
-				local button = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = Library.Theme.Surface2, Position = UDim2.new(1, -110, 0, 2), Size = UDim2.fromOffset(110, 30), TextColor3 = Library.Theme.SubText, TextSize = 11, Font = Enum.Font.Gotham }, row)
-				corner(button, 6)
-				local function nameOf(key) return key and (key.Name or tostring(key)) or "None" end
-				local control = {}
-				local function set(value, silent)
-					current = value; button.Text = nameOf(value); if flag then Library.Flags[flag] = value end
-					if not silent then fire(callback, value) end
-				end
-				connect(button.MouseButton1Click, function() waiting = true; button.Text = "Press a key..." end)
-				connect(UserInputService.InputBegan, function(input, processed)
-					if waiting and not processed and input.UserInputType == Enum.UserInputType.Keyboard then
-						waiting = false
-						if input.KeyCode == Enum.KeyCode.Backspace then set(nil) else set(input.KeyCode) end
-					end
-					if not processed and current and input.KeyCode == current then fire(callback, current) end
-				end)
-				function control:Set(value, silent) set(value, silent) end
-				function control:Get() return current end
-				set(default, true)
-				return control
-			end
-
-			function section:AddColorPicker(text, default, callback, flag)
-				local value = typeof(default) == "Color3" and default or Library.Theme.Accent
-				local row = makeRow(content, 34)
-				makeLabel(row, text, UDim2.new(1, -50, 1, 0), Library.Theme.Text)
-				local swatch = create("TextButton", { AutoButtonColor = false, BackgroundColor3 = value, Position = UDim2.new(1, -34, 0.5, -12), Size = UDim2.fromOffset(34, 24), Text = "" }, row)
-				corner(swatch, 5)
-				local popup = create("Frame", { Visible = false, BackgroundColor3 = Library.Theme.Surface2, BorderSizePixel = 0, Position = UDim2.new(1, -180, 1, 4), Size = UDim2.fromOffset(180, 76), ZIndex = 20 }, row)
-				corner(popup, 6); stroke(popup, Library.Theme.Border); padding(popup, 7)
-				local input = create("TextBox", { BackgroundColor3 = Library.Theme.Background, Size = UDim2.new(1, 0, 0, 30), PlaceholderText = "#RRGGBB", TextColor3 = Library.Theme.Text, PlaceholderColor3 = Library.Theme.SubText, Text = "", TextSize = 12, Font = Enum.Font.Gotham, ClearTextOnFocus = false, ZIndex = 21 }, popup)
-				padding(input, 8); corner(input, 5)
-				local function setColor(color, silent)
-					if typeof(color) ~= "Color3" then return end
-					value = color; swatch.BackgroundColor3 = color; if flag then Library.Flags[flag] = color end; if not silent then fire(callback, color) end
-				end
-				connect(swatch.MouseButton1Click, function() popup.Visible = not popup.Visible end)
-				connect(input.FocusLost, function()
-					local hex = input.Text:gsub("#", "")
-					if #hex == 6 then
-						local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
-						if r and g and b then setColor(Color3.fromRGB(r, g, b)) end
-					end
-				end)
-				local control = { Set = function(_, color, silent) setColor(color, silent) end, Get = function() return value end }
-				setColor(value, true)
-				return control
-			end
-
-			table.insert(tab.Sections, section)
-			return section
-		end
-		return tab
-	end
-
-	function Window:Toggle()
-		gui.Enabled = not gui.Enabled
-	end
-
-	function Window:Destroy()
-		gui:Destroy()
-		Library._screenGui = nil
-		Library._notificationHolder = nil
-	end
-
-	return Window
+	shadow.Parent = object
 end
 
-function Library:Destroy()
-	for _, connection in ipairs(self.Connections) do pcall(function() connection:Disconnect() end) end
-	self.Connections = {}
-	if self._screenGui then self._screenGui:Destroy() end
-	self._screenGui, self._notificationHolder = nil, nil
-end
+function finity.new(isdark, gprojectName, thinProject)
+	local finityObject = {}
+	local self2 = finityObject
+	local self = finity
 
--- Compatibility facade for the original Finity-style API.
--- It keeps Category -> Sector -> Cheat calls working while using the new controls.
-function Library.new(isDark, projectName, windowSize)
-	if isDark == true then
-		Library:SetTheme({
-			Background = Color3.fromRGB(32, 32, 33), Surface = Color3.fromRGB(42, 42, 45), Surface2 = Color3.fromRGB(63, 62, 65),
-			Accent = Color3.fromRGB(132, 255, 130), Text = Color3.fromRGB(206, 206, 206), SubText = Color3.fromRGB(160, 160, 164), Border = Color3.fromRGB(72, 71, 74),
-		})
+	if not finity.gs["RunService"]:IsStudio() and self.gs["CoreGui"]:FindFirstChild("FinityUI") then
+		warn("finity:", "instance already exists in coregui!")
+
+		return
 	end
-	local window = Library:CreateWindow({ Title = projectName or "UILibrary", Size = typeof(windowSize) == "UDim2" and windowSize or UDim2.fromOffset(800, 450) })
-	local legacy = { Window = window, ToggleKey = Enum.KeyCode.Home, _tabs = {} }
-	local visible = true
-	local toggleConnection
 
-	function legacy:ChangeToggleKey(key)
-		if toggleConnection then toggleConnection:Disconnect() end
-		self.ToggleKey = key
-		toggleConnection = UserInputService.InputBegan:Connect(function(input, processed)
-			if not processed and input.KeyCode == self.ToggleKey then visible = not visible; window.Root.Parent.Enabled = visible end
+	local theme = finity.theme
+	local projectName = false
+	local thinMenu = false
+
+	if isdark == true then theme = finity.dark_theme end
+	if gprojectName then projectName = gprojectName end
+	if thinProject then thinMenu = thinProject end
+
+	local toggled = true
+	local typing = false
+	local firstCategory = true
+	local savedposition = UDim2.new(0.5, 0, 0.5, 0)
+	local controls = {}
+	local connections = {}
+	local destroyed = false
+
+
+	local finityData
+	finityData = {
+		UpConnection = nil,
+		ToggleKey = Enum.KeyCode.Home,
+	}
+
+	self2.ChangeToggleKey = function(NewKey)
+		finityData.ToggleKey = NewKey
+
+		if not projectName then
+			self2.tip.Text = "Press '".. string.sub(tostring(NewKey), 14) .."' to hide this menu"
+		end
+
+		if finityData.UpConnection then
+			finityData.UpConnection:Disconnect()
+		end
+
+		finityData.UpConnection = finity.gs["UserInputService"].InputEnded:Connect(function(Input)
+			if Input.KeyCode == finityData.ToggleKey and not typing then
+				toggled = not toggled
+
+				pcall(function() self2.modal.Modal = toggled end)
+
+				if toggled then
+					pcall(self2.container.TweenPosition, self2.container, savedposition, "Out", "Sine", 0.5, true)
+				else
+					savedposition = self2.container.Position;
+					pcall(self2.container.TweenPosition, self2.container, UDim2.new(savedposition.Width.Scale, savedposition.Width.Offset, 1.5, 0), "Out", "Sine", 0.5, true)
+				end
+			end
 		end)
 	end
-	legacy:ChangeToggleKey(legacy.ToggleKey)
 
-	function legacy:settitle(text)
-		local top = window.Root:FindFirstChild("Frame")
-		if top then local label = top:FindFirstChildOfClass("TextLabel"); if label then label.Text = tostring(text) end end
+	self2.ChangeBackgroundImage = function(ImageID, Transparency)
+		self2.container.Image = ImageID
+
+		if Transparency then
+			self2.container.ImageTransparency = Transparency
+		else
+			self2.container.ImageTransparency = 0.8
+		end
 	end
 
-	function legacy:ChangeBackgroundImage(image, transparency)
-		local imageLabel = window.Root
-		if imageLabel:IsA("ImageLabel") then imageLabel.Image = image; imageLabel.ImageTransparency = transparency or 0.8 end
+	function self2:IsVisible()
+		return toggled and not destroyed
 	end
 
-	function legacy:Category(name)
-		local tab = window:AddTab(name)
-		local category = { Tab = tab, _sections = {} }
-		function category:Sector(sectorName)
-			local section = tab:AddSection(sectorName)
-			local sector = { Section = section }
-			function sector:Cheat(kind, itemName, callback, data)
-				data = data or {}
-				local normalized = string.lower(tostring(kind or "label"))
-				if normalized == "checkbox" then normalized = "toggle" end
-				local control
-				if normalized == "toggle" then
-					control = section:AddToggle(itemName, data.enabled == true, callback)
-				elseif normalized == "slider" then
-					control = section:AddSlider(itemName, data.min or 0, data.max or 1, data.default or data.min or 0, callback)
-				elseif normalized == "dropdown" then
-					control = section:AddDropdown(itemName, data.options or {}, data.default, callback)
-				elseif normalized == "combodropdown" or normalized == "combo dropdown" or normalized == "multidropdown" then
-					control = section:AddMultiDropdown(itemName, data.options or {}, data.default or {}, callback)
-				elseif normalized == "textbox" then
-					control = section:AddTextBox(itemName, data.placeholder or "Enter text...", callback)
-				elseif normalized == "button" then
-					control = section:AddButton(data.text or itemName, callback)
-				elseif normalized == "keybind" or normalized == "bind" then
-					control = section:AddKeybind(itemName, data.bind, callback)
-				elseif normalized == "color" or normalized == "colorpicker" then
-					control = section:AddColorPicker(itemName, data.default, callback)
-				elseif normalized == "separator" or normalized == "divider" then
-					control = section:AddSeparator()
-				elseif normalized == "paragraph" then
-					control = section:AddParagraph(itemName, data.text or data.content or "")
-				else
-					control = section:AddLabel(data.text or itemName)
-				end
-				return control
+	function self2:SetVisible(visible)
+		if destroyed then return end
+		toggled = visible == true
+		pcall(function() self2.modal.Modal = toggled end)
+		local target = toggled and savedposition or UDim2.new(savedposition.X.Scale, savedposition.X.Offset, 1.5, 0)
+		self2.container:TweenPosition(target, "Out", "Sine", 0.35, true)
+	end
+
+	function self2:Toggle()
+		self2:SetVisible(not toggled)
+	end
+
+	function self2:GetConfig()
+		local config = {}
+		for controlName, control in pairs(controls) do
+			if control.value ~= nil then config[controlName] = control.value end
+		end
+		return config
+	end
+
+	function self2:ApplyConfig(config)
+		if type(config) ~= "table" then return false end
+		for controlName, value in pairs(config) do
+			local control = controls[controlName]
+			if control and control.SetValue then
+				pcall(control.SetValue, control, value, true)
+			elseif control and control.Change and type(value) == "boolean" and control.value ~= value then
+				pcall(control.Change, control, true)
 			end
+		end
+		return true
+	end
+
+	function self2:Notify(title, text, duration)
+		if destroyed or not self2.userinterface then return end
+		local notice = self:Create("TextLabel", {
+			Name = "Notification", AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -18, 1, -18), Size = UDim2.new(0, 260, 0, 58),
+			BackgroundColor3 = theme.main_container, BorderSizePixel = 0,
+			TextColor3 = theme.text_color, Font = Enum.Font.Gotham, TextSize = 13,
+			TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Text = tostring(title or "Notification") .. (text and ("\n" .. tostring(text)) or "")
+		})
+		local padding = self:Create("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 8)})
+		padding.Parent = notice
+		self:addShadow(notice, 0.25)
+		notice.Parent = self2.userinterface
+		delay(tonumber(duration) or 3, function()
+			if notice and notice.Parent then notice:Destroy() end
+		end)
+		return notice
+	end
+
+	function self2:Destroy()
+		if destroyed then return end
+		destroyed = true
+		for _, connection in pairs(connections) do pcall(function() connection:Disconnect() end) end
+		pcall(function() self2.userinterface:Destroy() end)
+	end
+
+	finityData.UpConnection = finity.gs["UserInputService"].InputEnded:Connect(function(Input)
+		if Input.KeyCode == finityData.ToggleKey and not typing then
+			toggled = not toggled
+
+			if toggled then
+				self2.container:TweenPosition(UDim2.new(0.5, 0, 0.5, 0), "Out", "Sine", 0.5, true)
+			else
+				self2.container:TweenPosition(UDim2.new(0.5, 0, 1.5, 0), "Out", "Sine", 0.5, true)
+			end
+		end
+	end)
+
+	self2.userinterface = self:Create("ScreenGui", {
+		Name = "FinityUI",
+		ZIndexBehavior = Enum.ZIndexBehavior.Global,
+		ResetOnSpawn = false,
+	})
+
+	self2.container = self:Create("ImageLabel", {
+		Draggable = true,
+		Active = true,
+		Name = "Container",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = theme.main_container,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 800, 0, 450),
+		ZIndex = 2,
+		ImageTransparency = 1
+	})
+
+	self2.modal = self:Create("TextButton", {
+		Text = "";
+		Transparency = 1;
+		Modal = true;
+	}) self2.modal.Parent = self2.userinterface;
+
+	if thinProject and typeof(thinProject) == "UDim2" then
+		self2.container.Size = thinProject
+	end
+
+	self2.container.Draggable = true
+	self2.container.Active = true
+
+	self2.sidebar = self:Create("Frame", {
+		Name = "Sidebar",
+		BackgroundColor3 = Color3.new(0.976471, 0.937255, 1),
+		BackgroundTransparency = 1,
+		BorderColor3 = Color3.new(0.745098, 0.713726, 0.760784),
+		Size = UDim2.new(0, 120, 1, -30),
+		Position = UDim2.new(0, 0, 0, 30),
+		ZIndex = 2,
+	})
+
+	self2.categories = self:Create("Frame", {
+		Name = "Categories",
+		BackgroundColor3 = Color3.new(0.976471, 0.937255, 1),
+		ClipsDescendants = true,
+		BackgroundTransparency = 1,
+		BorderColor3 = Color3.new(0.745098, 0.713726, 0.760784),
+		Size = UDim2.new(1, -120, 1, -30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 30),
+		ZIndex = 2,
+	})
+	self2.categories.ClipsDescendants = true
+
+	self2.topbar = self:Create("Frame", {
+		Name = "Topbar",
+		ZIndex = 2,
+		Size = UDim2.new(1,0,0,30),
+		BackgroundTransparency = 2
+	})
+
+	self2.tip = self:Create("TextLabel", {
+		Name = "TopbarTip",
+		ZIndex = 2,
+		Size = UDim2.new(1, -40, 0, 30),
+		Position = UDim2.new(0, 40, 0, 0),
+		Text = "Press '".. string.sub(tostring(finityData.ToggleKey), 14) .."' to hide this menu",
+		Font = Enum.Font.GothamSemibold,
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		BackgroundTransparency = 1,
+		TextColor3 = theme.text_color,
+	})
+	
+	self2.icon = self:Create("ImageLabel", {
+		Name = "Icon",
+		ZIndex = 2,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.new(0, 30, 0, 30),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		BackgroundTransparency = 1,
+		Image = "http://www.roblox.com/asset/?id=12166555076",
+	})
+	
+	local AdditionalsBoxes = {}
+	
+	local Additionals = Instance.new("Folder")
+	Additionals.Name = "Additionals"
+	Additionals.Parent = self2.container
+	
+	if projectName then
+		self2.tip.Text = projectName
+	else
+		self2.tip.Text = "Press '".. string.sub(tostring(finityData.ToggleKey), 14) .."' to hide this menu"
+	end
+
+	function finity.settitle(text)
+		self2.tip.Text = tostring(text)
+	end
+
+	local separator = self:Create("Frame", {
+		Name = "Separator",
+		BackgroundColor3 = theme.separator_color,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 118, 0, 30),
+		Size = UDim2.new(0, 1, 1, -30),
+		ZIndex = 6,
+	})
+	separator.Parent = self2.container
+	separator = nil
+
+	local separator = self:Create("Frame", {
+		Name = "Separator",
+		BackgroundColor3 = theme.separator_color,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 1),
+		ZIndex = 6,
+	})
+	separator.Parent = self2.container
+	separator = nil
+
+	local uipagelayout = self:Create("UIPageLayout", {
+		Padding = UDim.new(0, 10),
+		FillDirection = Enum.FillDirection.Vertical,
+		TweenTime = 0.7,
+		EasingStyle = Enum.EasingStyle.Quad,
+		EasingDirection = Enum.EasingDirection.InOut,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+	uipagelayout.Parent = self2.categories
+	uipagelayout = nil
+
+	local uipadding = self:Create("UIPadding", {
+		PaddingTop = UDim.new(0, 3),
+		PaddingLeft = UDim.new(0, 2)
+	})
+	uipadding.Parent = self2.sidebar
+	uipadding = nil
+
+	local uilistlayout = self:Create("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder
+	})
+	uilistlayout.Parent = self2.sidebar
+	uilistlayout = nil
+
+	function self2:Category(name, AdditionalBox) -- AdditionalBox = Name
+		local category = {}
+
+		category.button = finity:Create("TextButton", {
+			Name = name,
+			BackgroundColor3 = theme.category_button_background,
+			BackgroundTransparency = 1,
+			BorderMode = Enum.BorderMode.Inset,
+			BorderColor3 = theme.category_button_border,
+			Size = UDim2.new(1, -4, 0, 25),
+			ZIndex = 2,
+			AutoButtonColor = false,
+			Font = Enum.Font.GothamSemibold,
+			Text = name,
+			TextColor3 = theme.text_color,
+			TextSize = 14
+		})
+
+		category.container = finity:Create("ScrollingFrame", {
+			Name = name,
+			BackgroundTransparency = 1,
+			ScrollBarThickness = 4,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 1, 0),
+			ZIndex = 2,
+			CanvasSize = UDim2.new(0, 0, 0, 0),
+			ScrollBarImageColor3 = theme.scrollbar_color or Color3.fromRGB(118, 118, 121),
+			BottomImage = "rbxassetid://967852042",
+			MidImage = "rbxassetid://967852042",
+			TopImage = "rbxassetid://967852042",
+			ScrollBarImageTransparency = 1 --
+		})
+
+		category.hider = finity:Create("Frame", {
+			Name = "Hider",
+			BackgroundTransparency = 0, --
+			BorderSizePixel = 0,
+			BackgroundColor3 = theme.main_container,
+			Size = UDim2.new(1, 0, 1, 0),
+			ZIndex = 5
+		})
+
+		category.L = finity:Create("Frame", {
+			Name = "L",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 1,
+			Position = UDim2.new(0, 10, 0, 3),
+			Size = UDim2.new(0.5, -20, 1, -3),
+			ZIndex = 2
+		})
+
+		if not thinProject then
+			category.R = finity:Create("Frame", {
+				Name = "R",
+				AnchorPoint = Vector2.new(1, 0),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 1,
+				Position = UDim2.new(1, -10, 0, 3),
+				Size = UDim2.new(0.5, -20, 1, -3),
+				ZIndex = 2
+			})
+		end
+
+		if thinProject then
+			category.L.Size = UDim2.new(1, -20, 1, -3)
+		end
+
+		if firstCategory then
+			finity.gs["TweenService"]:Create(category.hider, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+			finity.gs["TweenService"]:Create(category.container, TweenInfo.new(0.3), {ScrollBarImageTransparency = 0}):Play()
+		end
+
+		do
+			local uilistlayout = finity:Create("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder
+			})
+
+			local uilistlayout2 = finity:Create("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder
+			})
+
+			local function computeSizeChange()
+				local largestListSize = 0
+
+				largestListSize = uilistlayout.AbsoluteContentSize.Y
+
+				if uilistlayout2.AbsoluteContentSize.Y > largestListSize then
+					largestListSize = uilistlayout2.AbsoluteContentSize.Y
+				end
+
+				category.container.CanvasSize = UDim2.new(0, 0, 0, largestListSize + 5)
+			end
+			
+			uilistlayout.Padding = UDim.new(0, 20)
+			uilistlayout2.Padding = UDim.new(0, 20)
+			
+			uilistlayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(computeSizeChange)
+			uilistlayout2:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(computeSizeChange)
+
+			uilistlayout.Parent = category.L
+			uilistlayout2.Parent = category.R
+		end
+
+		category.button.MouseEnter:Connect(function()
+			finity.gs["TweenService"]:Create(category.button, TweenInfo.new(0.2), {BackgroundTransparency = 0.5}):Play()
+		end)
+		category.button.MouseLeave:Connect(function()
+			finity.gs["TweenService"]:Create(category.button, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+		end)
+		category.button.MouseButton1Down:Connect(function()
+			for _, categoryf in next, self2.userinterface["Container"]["Categories"]:GetChildren() do
+				if categoryf:IsA("ScrollingFrame") then
+					if categoryf ~= category.container then
+						finity.gs["TweenService"]:Create(categoryf.Hider, TweenInfo.new(0.3), {BackgroundTransparency = 0}):Play()
+						finity.gs["TweenService"]:Create(categoryf, TweenInfo.new(0.3), {ScrollBarImageTransparency = 1}):Play()
+					end
+				end
+			end
+			for BoxName, Box in pairs(AdditionalsBoxes) do
+				if BoxName == string.lower(name) then
+					Box.UI:TweenPosition(UDim2.new(1.4, 0, 0, 0), "Out", "Quint", .9, true)
+					Box.Opened = true
+				else
+					if Box.Opened then
+						Box.UI:TweenPosition(UDim2.new(0.6, 0, 0, 0), "In", "Quint", .6, true)
+						Box.Opened = false
+					end
+				end
+			end
+
+			finity.gs["TweenService"]:Create(category.button, TweenInfo.new(0.2), {BackgroundTransparency = 0.2}):Play()
+			finity.gs["TweenService"]:Create(category.hider, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+			finity.gs["TweenService"]:Create(category.container, TweenInfo.new(0.3), {ScrollBarImageTransparency = 0}):Play()
+
+			self2.categories["UIPageLayout"]:JumpTo(category.container)
+		end)
+		category.button.MouseButton1Up:Connect(function()
+			finity.gs["TweenService"]:Create(category.button, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+		end)
+
+		category.container.Parent = self2.categories
+		category.button.Parent = self2.sidebar
+
+		if not thinProject then
+			category.R.Parent = category.container
+		end
+
+		category.L.Parent = category.container
+		category.hider.Parent = category.container
+
+		local function calculateSector()
+			if thinProject then
+				return "L"
+			end
+
+			local R = #category.R:GetChildren() - 1
+			local L = #category.L:GetChildren() - 1
+
+			if L > R then
+				return "R"
+			else
+				return "L"
+			end
+		end
+
+		function category:Sector(name)
+			local sector = {}
+
+			sector.frame = finity:Create("Frame", {
+				Name = name,
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, 30),
+				ZIndex = 2
+			})
+
+			sector.container = finity:Create("Frame", {
+				Name = "Container",
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 0, 0, 45),
+				Size = UDim2.new(1, -5, 1, -30),
+				ZIndex = 2
+			})
+
+			sector.title = finity:Create("TextLabel", {
+				Name = "Title",
+				Text = name,
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, -1, 0, 8),
+				Size = UDim2.new(1, -5, 0, 20),
+				ZIndex = 2,
+				Font = Enum.Font.GothamSemibold,
+				TextColor3 = theme.text_color,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			sector.title.RichText = true
+			
+			local separator = finity:Create("Frame", {
+				Name = "Separator",
+				BackgroundColor3 = theme.separator_color,
+				BorderSizePixel = 0,
+				Position = UDim2.new(0, 0, 0, 27),
+				Size = UDim2.new(1, 6, 0, 1),
+				ZIndex = 6,
+			})
+			separator.Parent = sector.title
+			separator = nil
+
+			local uilistlayout = finity:Create("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder
+			})
+
+			uilistlayout.Changed:Connect(function()
+				pcall(function()
+					sector.frame.Size = UDim2.new(1, 0, 0, sector.container["UIListLayout"].AbsoluteContentSize.Y + 25)
+					sector.container.Size = UDim2.new(1, 0, 0, sector.container["UIListLayout"].AbsoluteContentSize.Y)
+				end)
+			end)
+			uilistlayout.Parent = sector.container
+			uilistlayout = nil
+
+			function sector:Cheat(kind, name, callback, data)
+				local cheat = {}
+				cheat.value = nil
+
+				cheat.frame = finity:Create("Frame", {
+					Name = name,
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 25),
+					ZIndex = 2,
+				})
+
+				cheat.label = finity:Create("TextLabel", {
+					Name = "Title",
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 1, 0),
+					ZIndex = 2,
+					Font = Enum.Font.GothamSemibold,
+					TextColor3 = theme.text_color,
+					TextSize = 13,
+					Text = name,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				})
+
+				cheat.container	= finity:Create("Frame", {
+					Name = "Container",
+					AnchorPoint = Vector2.new(1, 0.5),
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 1,
+					Position = UDim2.new(1, 0, 0.5, 0),
+					Size = UDim2.new(0, 150, 0, 22),
+					ZIndex = 2,
+				})
+
+				if kind then
+					if string.lower(kind) == "checkbox" or string.lower(kind) == "toggle" then
+						if data then
+							if data.enabled then
+								cheat.value = true
+							end
+						end
+
+						cheat.checkbox = finity:Create("Frame", {
+							Name = "Checkbox",
+							AnchorPoint = Vector2.new(1, 0),
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(1, 0, 0, 0),
+							Size = UDim2.new(0, 25, 0, 25),
+							ZIndex = 2,
+						})
+
+						cheat.outerbox = finity:Create("ImageLabel", {
+							Name = "Outer",
+							AnchorPoint = Vector2.new(1, 0.5),
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(1, 0, 0.5, 0),
+							Size = UDim2.new(0, 20, 0, 20),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.checkbox_outer,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.06,
+						})
+
+						cheat.checkboxbutton = finity:Create("ImageButton", {
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Name = "CheckboxButton",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0.5, 0, 0.5, 0),
+							Size = UDim2.new(0, 14, 0, 14),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.checkbox_inner,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.04
+						})
+
+						if data then
+							if data.enabled then
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+							end
+						end
+						
+						--[[
+						cheat.checkboxbutton.MouseEnter:Connect(function()
+							local lightertheme = Color3.fromRGB((theme.checkbox_outer.R * 255) + 20, (theme.checkbox_outer.G * 255) + 20, (theme.checkbox_outer.B * 255) + 20)
+							finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = lightertheme}):Play()
+						end)
+						cheat.checkboxbutton.MouseLeave:Connect(function()
+							if not cheat.value then
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_outer}):Play()
+							else
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+							end
+						end)--]]
+						cheat.checkboxbutton.MouseButton1Down:Connect(function()
+							if cheat.value then
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_outer}):Play()
+							else
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+							end
+						end)
+						
+						function cheat:Change(WithoutFunction)
+							cheat.value = not cheat.value
+
+							if callback and not WithoutFunction then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+
+							if cheat.value then
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+							else
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_outer}):Play()
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_inner}):Play()
+							end
+						end
+						
+						cheat.checkboxbutton.MouseButton1Up:Connect(function()
+							cheat:Change()
+						end)
+
+						cheat.checkboxbutton.Parent = cheat.outerbox
+						cheat.outerbox.Parent = cheat.container
+					elseif string.lower(kind) == "color" or string.lower(kind) == "colorpicker" then
+						cheat.value = Color3.new(1, 1, 1);
+
+						if data then
+							if data.color then
+								cheat.value = data.color
+							end
+						end
+
+						local hsvimage = "rbxassetid://4613607014"
+						local lumienceimage = "rbxassetid://4613627894"
+
+						cheat.hsvbar = finity:Create("ImageButton", {
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Name = "HSVBar",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0.5, 0, 0.5, 0),
+							Size = UDim2.new(1, 0, 0, 6),
+							ZIndex = 2,
+							Image = hsvimage
+						})
+
+						cheat.arrowpreview = finity:Create("ImageLabel", {
+							Name = "ArrowPreview",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							ImageTransparency = 0.25,
+							Position = UDim2.new(0.5, 0, 0.5, -6),
+							Size = UDim2.new(0, 6, 0, 6),
+							ZIndex = 3,
+							Image = "rbxassetid://2500573769",
+							Rotation = -90
+						})
+
+						cheat.hsvbar.MouseButton1Down:Connect(function()
+							local rs = finity.gs["RunService"]
+							local uis = finity.gs["UserInputService"]local last = cheat.value;
+
+							cheat.hsvbar.Image = hsvimage
+
+							while uis:IsMouseButtonPressed'MouseButton1' do
+								local mouseloc = uis:GetMouseLocation()
+								local sx = cheat.arrowpreview.AbsoluteSize.X / 2;
+								local offset = (mouseloc.x - cheat.hsvbar.AbsolutePosition.X) - sx
+								local scale = offset / cheat.hsvbar.AbsoluteSize.X
+								local position = math.clamp(offset, -sx, cheat.hsvbar.AbsoluteSize.X - sx) / cheat.hsvbar.AbsoluteSize.X
+
+								finity.gs["TweenService"]:Create(cheat.arrowpreview, TweenInfo.new(0.1), {Position = UDim2.new(position, 0, 0.5, -6)}):Play()
+
+								cheat.value = Color3.fromHSV(math.clamp(scale, 0, 1), 1, 1)
+
+								if cheat.value ~= last then
+									last = cheat.value
+
+									if callback then
+										local s, e = pcall(function()
+											callback(cheat.value)
+										end)
+
+										if not s then warn("error: ".. e) end
+									end
+								end
+
+								rs.RenderStepped:wait()
+							end
+						end)
+						cheat.hsvbar.MouseButton2Down:Connect(function()
+							local rs = finity.gs["RunService"]
+							local uis = finity.gs["UserInputService"]
+							local last = cheat.value;
+
+							cheat.hsvbar.Image = lumienceimage
+
+							while uis:IsMouseButtonPressed'MouseButton2' do
+								local mouseloc = uis:GetMouseLocation()
+								local sx = cheat.arrowpreview.AbsoluteSize.X / 2
+								local offset = (mouseloc.x - cheat.hsvbar.AbsolutePosition.X) - sx
+								local scale = offset / cheat.hsvbar.AbsoluteSize.X
+								local position = math.clamp(offset, -sx, cheat.hsvbar.AbsoluteSize.X - sx) / cheat.hsvbar.AbsoluteSize.X
+
+								finity.gs["TweenService"]:Create(cheat.arrowpreview, TweenInfo.new(0.1), {Position = UDim2.new(position, 0, 0.5, -6)}):Play()
+
+								cheat.value = Color3.fromHSV(1, 0, 1 - math.clamp(scale, 0, 1))
+
+								if cheat.value ~= last then
+									last = cheat.value
+
+									if callback then
+										local s, e = pcall(function()
+											callback(cheat.value)
+										end)
+
+										if not s then warn("error: ".. e) end
+									end
+								end
+
+								rs.RenderStepped:wait()
+							end
+						end)
+
+						function cheat:SetValue(value)
+							cheat.value = value
+							if cheat.value then
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_checked}):Play()
+							else
+								finity.gs["TweenService"]:Create(cheat.outerbox, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_outer}):Play()
+								finity.gs["TweenService"]:Create(cheat.checkboxbutton, TweenInfo.new(0.2), {ImageColor3 = theme.checkbox_inner}):Play()
+							end
+							if callback then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+								if not s then 
+									warn("error: "..e) 
+								end
+							end
+						end
+
+						cheat.hsvbar.Parent = cheat.container
+						cheat.arrowpreview.Parent = cheat.hsvbar
+					elseif string.lower(kind) == "dropdown" then
+						if data then
+							if data.default then
+								cheat.value = data.default
+							elseif data.options then
+								cheat.value = data.options[1]
+							else
+								cheat.value = "None"
+							end
+						end
+
+						local options
+
+						if data and data.options then
+							options = data.options
+						end
+
+						cheat.dropped = false
+
+						cheat.dropdown = finity:Create("ImageButton", {
+							Name = "Dropdown",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.dropdown_background,
+							ImageTransparency = 0.5,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02
+						})
+
+						cheat.selected = finity:Create("TextLabel", {
+							Name = "Selected",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0, 10, 0, 0),
+							Size = UDim2.new(1, -35, 1, 0),
+							ZIndex = 2,
+							Font = Enum.Font.Gotham,
+							Text = tostring(cheat.value),
+							TextColor3 = theme.dropdown_text,
+							TextSize = 13,
+							TextXAlignment = Enum.TextXAlignment.Left
+						})
+
+						cheat.list = finity:Create("ScrollingFrame", {
+							Name = "List",
+							BackgroundColor3 = theme.dropdown_background,
+							BackgroundTransparency = 0.5,
+							BorderSizePixel = 0,
+							Position = UDim2.new(0, 0, 1, 0),
+							Size = UDim2.new(1, 0, 0, 100),
+							ZIndex = 3,
+							BottomImage = "rbxassetid://967852042",
+							MidImage = "rbxassetid://967852042",
+							TopImage = "rbxassetid://967852042",
+							ScrollBarThickness = 4,
+							VerticalScrollBarInset = Enum.ScrollBarInset.None,
+							ScrollBarImageColor3 = theme.dropdown_scrollbar_color
+						})
+
+						local uilistlayout = finity:Create("UIListLayout", {
+							SortOrder = Enum.SortOrder.LayoutOrder,
+							Padding = UDim.new(0, 2)
+						})
+						uilistlayout.Parent = cheat.list
+						uilistlayout = nil
+						local uipadding = finity:Create("UIPadding", {
+							PaddingLeft = UDim.new(0, 2)
+						})
+						uipadding.Parent = cheat.list
+						uipadding = nil
+
+						local function refreshOptions()
+							if cheat.dropped then
+								cheat.fadelist()
+							end	
+
+							for _, child in next, cheat.list:GetChildren() do
+								if child:IsA("TextButton") then
+									child:Destroy()
+								end
+							end
+
+							for _, value in next, options do
+								local button = finity:Create("TextButton", {
+									BackgroundColor3 = Color3.new(1, 1, 1),
+									BackgroundTransparency = 1,
+									Size = UDim2.new(1, 0, 0, 20),
+									ZIndex = 3,
+									Font = Enum.Font.Gotham,
+									Text = value,
+									TextColor3 = theme.dropdown_text,
+									TextSize = 13
+								})
+
+								button.Parent = cheat.list
+
+								button.MouseEnter:Connect(function()
+									finity.gs["TweenService"]:Create(button, TweenInfo.new(0.1), {TextColor3 = theme.dropdown_text_hover}):Play()
+								end)
+								button.MouseLeave:Connect(function()
+									finity.gs["TweenService"]:Create(button, TweenInfo.new(0.1), {TextColor3 = theme.dropdown_text}):Play()
+								end)
+								button.MouseButton1Click:Connect(function()
+									if cheat.dropped then
+										cheat.value = value
+										cheat.selected.Text = value
+
+										cheat.fadelist()
+
+										if callback then
+											local s, e = pcall(function()
+												callback(cheat.value)
+											end)
+
+											if not s then warn("error: ".. e) end
+										end
+									end
+								end)
+
+
+								finity.gs["TweenService"]:Create(button, TweenInfo.new(0), {TextTransparency = 1}):Play()
+							end
+
+							finity.gs["TweenService"]:Create(cheat.list, TweenInfo.new(0), {Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 1, 0), CanvasSize = UDim2.new(0, 0, 0, cheat.list["UIListLayout"].AbsoluteContentSize.Y), ScrollBarImageTransparency = 1, BackgroundTransparency = 1}):Play()
+						end
+
+
+						function cheat.fadelist()
+							cheat.dropped = not cheat.dropped
+
+							if cheat.dropped then
+								for _, button in next, cheat.list:GetChildren() do
+									if button:IsA("TextButton") then
+										finity.gs["TweenService"]:Create(button, TweenInfo.new(0.2), {TextTransparency = 0}):Play()
+									end
+								end
+
+								finity.gs["TweenService"]:Create(cheat.list, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, math.clamp(cheat.list["UIListLayout"].AbsoluteContentSize.Y, 0, 150)), Position = UDim2.new(0, 0, 1, 0), ScrollBarImageTransparency = 0, BackgroundTransparency = 0.5}):Play()
+							else
+								for _, button in next, cheat.list:GetChildren() do
+									if button:IsA("TextButton") then
+										finity.gs["TweenService"]:Create(button, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+									end
+								end
+
+								finity.gs["TweenService"]:Create(cheat.list, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 1, 0), ScrollBarImageTransparency = 1, BackgroundTransparency = 1}):Play()
+							end
+						end
+
+						cheat.dropdown.MouseEnter:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.selected, TweenInfo.new(0.1), {TextColor3 = theme.dropdown_text_hover}):Play()
+						end)
+						cheat.dropdown.MouseLeave:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.selected, TweenInfo.new(0.1), {TextColor3 = theme.dropdown_text}):Play()
+						end)
+						cheat.dropdown.MouseButton1Click:Connect(function()
+							cheat.fadelist()
+						end)
+
+						refreshOptions()
+
+						function cheat:RemoveOption(value)
+							local removed = false
+							for index, option in next, options do
+								if option == value then
+									table.remove(options, index)
+									removed = true
+									break
+								end
+							end
+
+							if removed then
+								refreshOptions()
+							end
+
+							return removed
+						end
+
+						function cheat:AddOption(value)
+							table.insert(options, value)
+
+							refreshOptions()
+						end
+
+						function cheat:SetValue(value, WithoutFunction)
+							cheat.selected.Text = value
+							cheat.value = value
+
+							if cheat.dropped then
+								cheat.fadelist()
+							end
+
+							if callback and not WithoutFunction then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+						end
+
+						cheat.selected.Parent = cheat.dropdown
+						cheat.dropdown.Parent = cheat.container
+						cheat.list.Parent = cheat.container
+					elseif string.lower(kind) == "textbox" then
+						local placeholdertext = data and data.placeholder
+
+						cheat.background = finity:Create("ImageLabel", {
+							Name = "Background",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.textbox_background,
+							ImageTransparency = 0.5,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02
+						})
+
+						cheat.textbox = finity:Create("TextBox", {
+							Name = "Textbox",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0, 0, 0, 0),
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Font = Enum.Font.Gotham,
+							Text = "",
+							TextColor3 = theme.textbox_text,
+							PlaceholderText = placeholdertext or "Value",
+							TextSize = 13,
+							TextXAlignment = Enum.TextXAlignment.Center,
+							ClearTextOnFocus = false
+						})
+
+						cheat.background.MouseEnter:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.textbox, TweenInfo.new(0.1), {TextColor3 = theme.textbox_text_hover}):Play()
+						end)
+						cheat.background.MouseLeave:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.textbox, TweenInfo.new(0.1), {TextColor3 = theme.textbox_text}):Play()
+						end)
+						cheat.textbox.Focused:Connect(function()
+							typing = true
+
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.textbox_background_hover}):Play()
+						end)
+						cheat.textbox.FocusLost:Connect(function()
+							typing = false
+
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.textbox_background}):Play()
+							finity.gs["TweenService"]:Create(cheat.textbox, TweenInfo.new(0.1), {TextColor3 = theme.textbox_text}):Play()
+
+							cheat.value = cheat.textbox.Text
+
+							if callback then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: "..e) end
+							end
+						end)
+						function cheat:SetValue(value, WithoutFunction)
+							cheat.value = tostring(value)
+							cheat.textbox.Text = tostring(value)
+							
+							if callback and not WithoutFunction then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: "..e) end
+							end
+						end
+
+						cheat.background.Parent = cheat.container
+						cheat.textbox.Parent = cheat.container
+					elseif string.lower(kind) == "slider" then
+						cheat.value = 0
+
+						local suffix = data.suffix or ""
+						local minimum = data.min or 0
+						local maximum = data.max or 1
+						local default = data.default
+						local precise = data.precise
+
+						local moveconnection
+						local releaseconnection
+
+						cheat.sliderbar = finity:Create("ImageButton", {
+							Name = "Sliderbar",
+							AnchorPoint = Vector2.new(1, 0.5),
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(1, 0, 0.5, 0),
+							Size = UDim2.new(1, 0, 0, 6),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.slider_background,
+							ImageTransparency = 0.5,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02,
+						})
+
+						cheat.numbervalue = finity:Create("TextLabel", {
+							Name = "Value",
+							AnchorPoint = Vector2.new(0, 0.5),
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0.5, 5, 0.5, 0),
+							Size = UDim2.new(1, 0, 0, 13),
+							ZIndex = 2,
+							Font = Enum.Font.Gotham,
+							TextXAlignment = Enum.TextXAlignment.Left,
+							Text = "",
+							TextTransparency = 1,
+							TextColor3 = theme.slider_text,
+							TextSize = 13,
+						})
+
+						cheat.visiframe = finity:Create("ImageLabel", {
+							Name = "Frame",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Size = UDim2.new(0.5, 0, 1, 0),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.slider_color,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02
+						})
+
+		if data.default ~= nil then
+			local initial = math.clamp(tonumber(data.default) or minimum, minimum, maximum)
+			local perc = (initial - minimum) / math.max(maximum - minimum, 1)
+			cheat.value = initial
+							finity.gs["TweenService"]:Create(cheat.visiframe, TweenInfo.new(0.1), {
+								Size = UDim2.new(perc, 0, 1, 0),
+							}):Play()
+							if callback then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+						end
+
+		function cheat:SetValue(value, WithoutFunction)
+			value = math.clamp(tonumber(value) or minimum, minimum, maximum)
+			local perc = (value - minimum) / math.max(maximum - minimum, 1)
+			cheat.value = value
+			cheat.numbervalue.Text = tostring(value) .. suffix
+							finity.gs["TweenService"]:Create(cheat.visiframe, TweenInfo.new(0.1), {
+								Size = UDim2.new(perc, 0, 1, 0),
+							}):Play()
+			if callback and not WithoutFunction then
+								local s, e = pcall(function()
+									callback(cheat.value)
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+						end
+
+						cheat.sliderbar.MouseButton1Down:Connect(function()
+							local size = math.clamp(mouse.X - cheat.sliderbar.AbsolutePosition.X, 0, 150)
+							local percent = size / 150
+
+							cheat.value = math.floor((minimum + (maximum - minimum) * percent) * 100) / 100
+							if precise then
+								cheat.numbervalue.Text = math.ceil(tostring(cheat.value)) .. suffix
+							else
+								cheat.numbervalue.Text = tostring(cheat.value) .. suffix
+							end
+
+							if callback then
+								local s, e = pcall(function()
+									if data.precise then
+										callback(cheat.value)
+									else
+										callback(math.ceil(cheat.value))
+									end
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+
+							finity.gs["TweenService"]:Create(cheat.visiframe, TweenInfo.new(0.1), {
+								Size = UDim2.new(size / 150, 0, 1, 0),
+								ImageColor3 = theme.slider_color_sliding
+							}):Play()
+
+							finity.gs["TweenService"]:Create(cheat.numbervalue, TweenInfo.new(0.1), {
+								Position = UDim2.new(size / 150, 5, 0.5, 0),
+								TextTransparency = 0
+							}):Play()
+
+							moveconnection = mouse.Move:Connect(function()
+								local size = math.clamp(mouse.X - cheat.sliderbar.AbsolutePosition.X, 0, 150)
+								local percent = size / 150
+
+								cheat.value = math.floor((minimum + (maximum - minimum) * percent) * 100) / 100
+								if precise then
+									cheat.numbervalue.Text = math.ceil(tostring(cheat.value)) .. suffix
+								else
+									cheat.numbervalue.Text = tostring(cheat.value) .. suffix
+								end
+
+								if callback then
+									local s, e = pcall(function()
+										if data.precise then
+											callback(cheat.value)
+										else
+											callback(math.ceil(cheat.value))
+										end
+									end)
+
+									if not s then warn("error: ".. e) end
+								end
+
+								finity.gs["TweenService"]:Create(cheat.visiframe, TweenInfo.new(0.1), {
+									Size = UDim2.new(size / 150, 0, 1, 0),
+									ImageColor3 = theme.slider_color_sliding
+								}):Play()
+
+								local Position = UDim2.new(size / 150, 5, 0.5, 0);
+
+								if Position.Width.Scale >= 0.6 then
+									Position = UDim2.new(1, -cheat.numbervalue.TextBounds.X, 0.5, 10);
+								end
+
+								finity.gs["TweenService"]:Create(cheat.numbervalue, TweenInfo.new(0.1), {
+									Position = Position,
+									TextTransparency = 0
+								}):Play()
+							end)
+
+							releaseconnection = finity.gs["UserInputService"].InputEnded:Connect(function(Mouse)
+								if Mouse.UserInputType == Enum.UserInputType.MouseButton1 then
+
+									finity.gs["TweenService"]:Create(cheat.visiframe, TweenInfo.new(0.1), {
+										ImageColor3 = theme.slider_color
+									}):Play()
+
+									finity.gs["TweenService"]:Create(cheat.numbervalue, TweenInfo.new(0.1), {
+										TextTransparency = 1
+									}):Play()
+
+									moveconnection:Disconnect()
+									moveconnection = nil
+									releaseconnection:Disconnect()
+									releaseconnection = nil
+								end
+							end)
+						end)
+
+						cheat.visiframe.Parent = cheat.sliderbar
+						cheat.numbervalue.Parent = cheat.sliderbar
+						cheat.sliderbar.Parent = cheat.container
+					elseif string.lower(kind) == "button" then
+						local button_text = data and data.text
+
+						cheat.background = finity:Create("ImageLabel", {
+							Name = "Background",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.button_background,
+							ImageTransparency = 0.5,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02
+						})
+
+						cheat.button = finity:Create("TextButton", {
+							Name = "Button",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0, 0, 0, 0),
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Font = Enum.Font.Gotham,
+							Text = button_text or "Button",
+							TextColor3 = theme.textbox_text,
+							TextSize = 13,
+							TextXAlignment = Enum.TextXAlignment.Center
+						})
+
+						cheat.button.MouseEnter:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background_hover}):Play()
+						end)
+						cheat.button.MouseLeave:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background}):Play()
+						end)
+						cheat.button.MouseButton1Down:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background_down}):Play()
+						end)
+						cheat.button.MouseButton1Up:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background}):Play()
+
+							if callback then
+								local s, e = pcall(function()
+									callback()
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+						end)
+
+						function cheat:Fire()
+							if callback then
+								local s, e = pcall(function()
+									callback()
+								end)
+
+								if not s then warn("error: ".. e) end
+							end
+						end
+
+						cheat.background.Parent = cheat.container
+						cheat.button.Parent = cheat.container
+
+					elseif string.lower(kind) == "keybind" or string.lower(kind) == "bind" then
+						local callback_bind = data and data.bind
+						local connection
+						cheat.holding = false
+
+						cheat.background = finity:Create("ImageLabel", {
+							Name = "Background",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Image = "rbxassetid://3570695787",
+							ImageColor3 = theme.button_background,
+							ImageTransparency = 0.5,
+							ScaleType = Enum.ScaleType.Slice,
+							SliceCenter = Rect.new(100, 100, 100, 100),
+							SliceScale = 0.02
+						})
+
+						cheat.button = finity:Create("TextButton", {
+							Name = "Button",
+							BackgroundColor3 = Color3.new(1, 1, 1),
+							BackgroundTransparency = 1,
+							Position = UDim2.new(0, 0, 0, 0),
+							Size = UDim2.new(1, 0, 1, 0),
+							ZIndex = 2,
+							Font = Enum.Font.Gotham,
+							Text = "Click to Bind",
+							TextColor3 = theme.textbox_text,
+							TextSize = 13,
+							TextXAlignment = Enum.TextXAlignment.Center
+						})
+
+						cheat.button.MouseEnter:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background_hover}):Play()
+						end)
+						cheat.button.MouseLeave:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background}):Play()
+						end)
+						cheat.button.MouseButton1Down:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background_down}):Play()
+						end)
+						cheat.button.MouseButton2Down:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background_down}):Play()
+						end)
+						cheat.button.MouseButton1Up:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background}):Play()
+							cheat.button.Text = "Press key..."
+
+							if connection then
+								connection:Disconnect()
+								connection = nil
+							end
+							cheat.holding = false
+
+							connection = finity.gs["UserInputService"].InputBegan:Connect(function(Input)
+								if Input.UserInputType.Name == "Keyboard" and Input.KeyCode ~= finityData.ToggleKey and Input.KeyCode ~= Enum.KeyCode.Backspace then
+									cheat.button.Text = "Bound to " .. tostring(Input.KeyCode.Name)
+
+									if connection then
+										connection:Disconnect()
+										connection = nil
+									end
+
+									delay(0, function()
+										callback_bind = Input.KeyCode
+										cheat.value = Input.KeyCode
+
+										if callback then
+											local s, e = pcall(function()
+												callback(Input.KeyCode)
+											end)
+
+											if not s then warn("error: ".. e) end
+										end
+									end)
+								elseif Input.KeyCode == Enum.KeyCode.Backspace then
+									callback_bind = nil
+									cheat.button.Text = "Click to Bind"
+									cheat.value = nil
+									cheat.holding = false
+									delay(0, function()
+										if callback then
+											local s, e = pcall(function()
+												callback()
+											end)
+
+											if not s then warn("error: ".. e) end
+										end
+									end)
+
+									connection:Disconnect()
+									connection = nil
+								elseif Input.KeyCode == finityData.ToggleKey then
+									cheat.button.Text = "Invalid Key";
+									cheat.value = nil
+								end
+							end)
+						end)
+
+						cheat.button.MouseButton2Up:Connect(function()
+							finity.gs["TweenService"]:Create(cheat.background, TweenInfo.new(0.2), {ImageColor3 = theme.button_background}):Play()
+							cheat.value = nil
+							callback_bind = nil
+							cheat.button.Text = "Click to Bind"
+							cheat.holding = false
+
+							delay(0, function()
+								if callback then
+									local s, e = pcall(function()
+										callback()
+									end)
+
+									if not s then warn("error: ".. e) end
+								end
+							end)
+
+							if connection then
+								connection:Disconnect()
+								connection = nil
+							end
+						end)
+
+						function cheat:SetValue(value)
+							cheat.value = tostring(value)
+							cheat.button.Text = "Bound to " .. tostring(value)
+						end
+
+						finity.gs["UserInputService"].InputBegan:Connect(function(Input, Process)
+							if callback_bind and Input.KeyCode == callback_bind and not Process then
+								cheat.holding = true
+								if callback then
+									local s, e = pcall(function()
+										callback(Input.KeyCode)
+									end)
+
+									if not s then warn("error: ".. e) end
+								end
+							end
+						end)
+						finity.gs["UserInputService"].InputBegan:Connect(function(Input, Process)
+							if callback_bind and Input.KeyCode == callback_bind and not Process then
+								cheat.holding = true
+							end
+						end)
+
+						if callback_bind then
+							cheat.button.Text = "Bound to " .. tostring(callback_bind.Name)
+						end
+
+						cheat.background.Parent = cheat.container
+						cheat.button.Parent = cheat.container
+					end
+				end
+
+				controls[name] = cheat
+				cheat.frame.Parent = sector.container
+				cheat.label.Parent = cheat.frame
+				cheat.container.Parent = cheat.frame
+				
+				cheat.label.RichText = true
+				
+				if string.lower(kind) == "label" then
+					function cheat:Change(Key, Value)
+						local Title = cheat.label
+						if Title then
+							if string.lower(Key) == "color" then
+								Title.TextColor3 = Value
+							elseif string.lower(Key) == "text" then
+								Title.Text = Value
+							end
+							return true
+						end
+						return false
+					end
+				end				
+				
+				return cheat
+			end
+
+			sector.frame.Parent = category[calculateSector()]
+			sector.container.Parent = sector.frame
+			sector.title.Parent = sector.frame
+			
 			return sector
 		end
+
+		firstCategory = false
+		
+		--// Aditional Box
+		
+		if AdditionalBox then
+			--// Create Box
+			category.AdditionalLabels = {}
+			
+			local additional_box = Instance.new("ImageLabel")
+			additional_box.ImageTransparency = 1
+			additional_box.Active = true
+			additional_box.AnchorPoint = Vector2.new(1, 0)
+			additional_box.BackgroundColor3 = Color3.new(0.12549, 0.12549, 0.129412)
+			additional_box.BorderSizePixel = 0
+			additional_box.Position = UDim2.new(0.6, 0, 0, 0)
+			additional_box.Size = UDim2.new(0, 305, 0, 90)
+			additional_box.Visible = true
+			additional_box.ZIndex = -2
+			additional_box.Name = string.lower(AdditionalBox)
+			additional_box.Parent = Additionals
+
+			local separator = Instance.new("Frame")
+			separator.BackgroundColor3 = Color3.new(0.247059, 0.247059, 0.254902)
+			separator.BorderSizePixel = 0
+			separator.Position = UDim2.new(0, 0, 0, 30)
+			separator.Size = UDim2.new(1, 0, 0, 1)
+			separator.Visible = true
+			separator.ZIndex = -1
+			separator.Name = "Separator"
+			separator.Parent = additional_box
+
+			local categoryframe = Instance.new("Frame")
+			categoryframe.AnchorPoint = Vector2.new(1, 0)
+			categoryframe.BackgroundColor3 = Color3.new(0.976471, 0.937255, 1)
+			categoryframe.BackgroundTransparency = 1
+			categoryframe.BorderColor3 = Color3.new(0.745098, 0.713726, 0.760784)
+			categoryframe.ClipsDescendants = true
+			categoryframe.Position = UDim2.new(1, -10, 0, 30)
+			categoryframe.Size = UDim2.new(1, -20, 1, -30)
+			categoryframe.Visible = true
+			categoryframe.ZIndex = -2
+			categoryframe.Name = "Category"
+			categoryframe.Parent = additional_box
+
+			local info = Instance.new("ScrollingFrame")
+			info.BottomImage = "rbxassetid://967852042"
+			info.CanvasSize = UDim2.new(0, 0, 0, 0)
+			info.MidImage = "rbxassetid://967852042"
+			info.ScrollBarImageColor3 = Color3.new(0.462745, 0.462745, 0.47451)
+			info.ScrollBarThickness = 4
+			info.TopImage = "rbxassetid://967852042"
+			info.AnchorPoint = Vector2.new(0.5, 0.5)
+			info.BackgroundTransparency = 1
+			info.BorderSizePixel = 0
+			info.Position = UDim2.new(0.5, 0, 0.5, 0)
+			info.Size = UDim2.new(1, 0, 1, -10)
+			info.Visible = true
+			info.ZIndex = -2
+			info.Name = "Info"
+			info.Parent = categoryframe
+
+			local uilist_layout = Instance.new("UIListLayout")
+			uilist_layout.SortOrder = Enum.SortOrder.LayoutOrder
+			uilist_layout.Parent = info
+
+			local topbar = Instance.new("Frame")
+			topbar.BackgroundTransparency = 2
+			topbar.Size = UDim2.new(1, 0, 0, 30)
+			topbar.Visible = true
+			topbar.ZIndex = -2
+			topbar.Name = "Topbar"
+			topbar.Parent = additional_box
+
+			local topbartip = Instance.new("TextLabel")
+			topbartip.Font = Enum.Font.GothamSemibold
+			topbartip.Text = AdditionalBox
+			topbartip.TextColor3 = Color3.fromRGB(206, 206, 206) --Color3.fromRGB(115, 162, 238)
+			topbartip.TextSize = 13
+			topbartip.TextXAlignment = Enum.TextXAlignment.Left
+			topbartip.BackgroundTransparency = 1
+			topbartip.Position = UDim2.new(0, 10, 0, 0)
+			topbartip.Size = UDim2.new(1, -30, 0, 30)
+			topbartip.Visible = true
+			topbartip.ZIndex = -1
+			topbartip.Name = "TopbarTip"
+			topbartip.Parent = topbar
+			topbartip.RichText = true
+
+			local shadow = Instance.new("ImageLabel")
+			shadow.Image = "rbxassetid://1316045217"
+			shadow.ImageColor3 = Color3.new(0.137255, 0.137255, 0.137255)
+			shadow.ScaleType = Enum.ScaleType.Slice
+			shadow.SliceCenter = Rect.new(10, 10, 118, 118)
+			shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+			shadow.BackgroundTransparency = 1
+			shadow.Position = UDim2.new(0.5, 0, 0.5, 4)
+			shadow.Size = UDim2.new(1, 6, 1, 6)
+			shadow.Visible = true
+			shadow.Name = "Shadow"
+			shadow.Parent = additional_box
+			shadow.ZIndex = -2
+			
+			function category:AdditionalLabel(Name, Text)
+				local frame = Instance.new("Frame")
+				frame.BackgroundColor3 = Color3.new(1, 1, 1)
+				frame.BackgroundTransparency = 1
+				frame.Size = UDim2.new(1, 0, 0, 25)
+				frame.Visible = true
+				frame.ZIndex = -2
+				frame.Name = Name or "Something Broke"
+				frame.Parent = info
+
+				local title = Instance.new("TextLabel")
+				title.Font = Enum.Font.GothamSemibold
+				title.Text = Text or "Something Broke"
+				title.TextColor3 = Color3.new(0.807843, 0.807843, 0.807843)
+				title.TextSize = 14
+				title.TextXAlignment = Enum.TextXAlignment.Left
+				title.BackgroundColor3 = Color3.new(1, 1, 1)
+				title.BackgroundTransparency = 1
+				title.Size = UDim2.new(1, -5, 0, 25)
+				title.Visible = true
+				title.ZIndex = -1
+				title.Name = "Title"
+				title.Parent = frame
+				title.RichText = true
+
+				additional_box.Size = UDim2.new(0, 305, 0, 40 + uilist_layout.AbsoluteContentSize.Y)
+				
+				category.AdditionalLabels[string.lower(Name)] = title
+			end
+			
+			function category:ChangeAdditional(Name, Key, Value)
+				local Title = category.AdditionalLabels[string.lower(Name)]
+				if Title then
+					if string.lower(Key) == "color" then
+						Title.TextColor3 = Value
+					elseif string.lower(Key) == "text" then
+						Title.Text = Value
+					end
+					return true
+				end
+				return false
+			end
+			
+			AdditionalsBoxes[string.lower(name)] = {UI = additional_box, Opened = false}
+		end
+		
+		for BoxName, Box in pairs(AdditionalsBoxes) do
+			if BoxName == string.lower(name) then
+				Box.UI:TweenPosition(UDim2.new(1.4, 0, 0, 0), "Out", "Quint", .9, true)
+				Box.Opened = true
+			else
+				if Box.Opened then
+					Box.UI:TweenPosition(UDim2.new(0.6, 0, 0, 0), "In", "Quint", .6, true)
+					Box.Opened = false
+				end
+			end
+		end
+		
 		return category
 	end
 
-	return legacy, { ToggleKey = legacy.ToggleKey }
+	self:addShadow(self2.container, 0)
+
+	self2.categories.ClipsDescendants = true
+
+	if not finity.gs["RunService"]:IsStudio() then
+		self2.userinterface.Parent = self.gs["CoreGui"]
+	else
+		self2.userinterface.Parent = self.gs["Players"].LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	self2.container.Parent = self2.userinterface
+	self2.categories.Parent = self2.container
+	self2.sidebar.Parent = self2.container
+	self2.topbar.Parent = self2.container
+	self2.tip.Parent = self2.topbar
+	self2.icon.Parent = self2.topbar
+	
+	self2.tip.RichText = true
+	
+	return self2, finityData
 end
 
-return Library
+return finity
